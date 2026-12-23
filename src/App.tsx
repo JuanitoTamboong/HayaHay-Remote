@@ -23,8 +23,6 @@ type RemoteState = {
   duration: number;
   queue: { id: string; title: string; artist: string }[];
   autoNext: boolean;
-  activeLine: string | null;
-  nextLine: string | null;
   volume?: number;
   library?: { id: string; title: string; artist: string }[];
 };
@@ -56,6 +54,7 @@ export default function App() {
   const wsRef = useRef<WebSocket | null>(null);
   const reconnectRef = useRef<number | null>(null);
   const closedRef = useRef(false);
+  const draggingVolumeRef = useRef(false);
 
   function cleanup() {
     closedRef.current = true;
@@ -78,10 +77,13 @@ export default function App() {
   function send(payload: any) {
     if (wsRef.current?.readyState === WebSocket.OPEN) {
       wsRef.current.send(JSON.stringify(payload));
+    } else {
+      console.warn('[RemoteClient] WS not open — cannot send:', payload);
     }
   }
 
   function sendCommand(command: RemoteCommand) {
+    console.log('[RemoteClient] sending:', command);
     send({ type: 'command', command });
   }
 
@@ -105,7 +107,11 @@ export default function App() {
       setConnected(true);
       setConnecting(false);
       setErrorMsg(null);
-      ws.send(JSON.stringify({ type: 'getState' }));
+      setTimeout(() => {
+        if (ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: 'getState' }));
+        }
+      }, 150);
     };
 
     ws.onmessage = (ev) => {
@@ -114,7 +120,9 @@ export default function App() {
         if (msg.type === 'state') {
           setState(msg.state);
           setHostOnline(Boolean(msg.state));
-          if (typeof msg.state?.volume === 'number') setVolume(msg.state.volume);
+          if (!draggingVolumeRef.current && typeof msg.state?.volume === 'number') {
+            setVolume(msg.state.volume);
+          }
         } else if (msg.type === 'hello-ok') {
           setHostOnline(true);
         }
@@ -184,6 +192,7 @@ export default function App() {
           />
 
           <button
+            type="button"
             className="btn-primary full"
             onClick={connect}
             disabled={connecting || roomInput.trim().length < 4}
@@ -224,7 +233,7 @@ export default function App() {
         <div className={`status-pill ${hostOnline ? 'online' : 'offline'}`}>
           <Wifi size={14} /> {hostOnline ? 'HOST ONLINE' : 'WAITING FOR HOST'}
         </div>
-        <button className="btn-ghost" onClick={disconnect}>
+        <button type="button" className="btn-ghost" onClick={disconnect}>
           <WifiOff size={14} /> DISCONNECT
         </button>
       </header>
@@ -266,12 +275,13 @@ export default function App() {
         </div>
 
         <div className="control-grid">
-          <button className="ctrl-btn" onClick={() => sendCommand({ type: 'prev' })}>
+          <button type="button" className="ctrl-btn" onClick={() => sendCommand({ type: 'prev' })}>
             <RefreshCw size={22} />
             <span>RESTART</span>
           </button>
 
           <button
+            type="button"
             className="ctrl-btn primary"
             onClick={() => sendCommand({ type: state?.isPlaying ? 'pause' : 'play' })}
           >
@@ -279,25 +289,17 @@ export default function App() {
             <span>{state?.isPlaying ? 'PAUSE' : 'PLAY'}</span>
           </button>
 
-          <button className="ctrl-btn danger" onClick={() => sendCommand({ type: 'stop' })}>
+          <button type="button" className="ctrl-btn danger" onClick={() => sendCommand({ type: 'stop' })}>
             <Square size={20} />
             <span>STOP</span>
           </button>
 
-          <button className="ctrl-btn" onClick={() => sendCommand({ type: 'next' })}>
+          <button type="button" className="ctrl-btn" onClick={() => sendCommand({ type: 'next' })}>
             <SkipForward size={22} />
             <span>SKIP NEXT</span>
           </button>
         </div>
       </section>
-
-      {(state?.activeLine || state?.nextLine) && (
-        <section className="remote-card lyrics-card">
-          <span className="eyebrow">LIVE LYRICS</span>
-          {state?.activeLine && <div className="lyric-active">{state.activeLine}</div>}
-          {state?.nextLine && <div className="lyric-next">{state.nextLine}</div>}
-        </section>
-      )}
 
       <section className="remote-card quick-card">
         <div className="volume-row">
@@ -308,6 +310,10 @@ export default function App() {
             max={1.5}
             step={0.01}
             value={volume}
+            onMouseDown={() => { draggingVolumeRef.current = true; }}
+            onMouseUp={() => { draggingVolumeRef.current = false; }}
+            onTouchStart={() => { draggingVolumeRef.current = true; }}
+            onTouchEnd={() => { draggingVolumeRef.current = false; }}
             onChange={(e) => {
               const v = Number(e.target.value);
               setVolume(v);
@@ -320,6 +326,7 @@ export default function App() {
         <div className="toggle-row">
           <span>Auto-Next Reserved Queue</span>
           <button
+            type="button"
             className={`pill-toggle ${state?.autoNext ? 'on' : 'off'}`}
             onClick={() => sendCommand({ type: 'toggleAutoNext' })}
           >
@@ -330,12 +337,14 @@ export default function App() {
 
       <div className="tab-bar">
         <button
+          type="button"
           className={`tab-btn ${activeTab === 'songs' ? 'active' : ''}`}
           onClick={() => setActiveTab('songs')}
         >
           <Search size={15} /> SONGS ({state?.library?.length || 0})
         </button>
         <button
+          type="button"
           className={`tab-btn ${activeTab === 'queue' ? 'active' : ''}`}
           onClick={() => setActiveTab('queue')}
         >
@@ -369,6 +378,7 @@ export default function App() {
                     </div>
                     <div className="song-actions">
                       <button
+                        type="button"
                         className="mini-btn"
                         disabled={inQueue || isPlaying}
                         onClick={() => sendCommand({ type: 'reserve', songId: song.id })}
@@ -376,6 +386,7 @@ export default function App() {
                         {isPlaying ? 'PLAYING' : inQueue ? 'QUEUED' : '+ RESERVE'}
                       </button>
                       <button
+                        type="button"
                         className="mini-btn play"
                         onClick={() => sendCommand({ type: 'startSong', songId: song.id })}
                       >
@@ -406,6 +417,7 @@ export default function App() {
                 ))}
               </div>
               <button
+                type="button"
                 className="btn-danger full"
                 onClick={() => sendCommand({ type: 'clearQueue' })}
               >
