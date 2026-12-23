@@ -32,8 +32,6 @@ const HOST_IP_KEY = 'hayahay_remote_host_ip';
 const ROOM_KEY = 'hayahay_remote_room_client';
 
 const makeWsUrl = (room: string, hostIp: string) => {
-  // Sa APK, ang window.location.hostname ay "localhost" — kaya kailangan ang manual IP.
-  // Sa browser (dev), puwedeng fallback sa window.location.hostname.
   const host = (hostIp || '').trim() || window.location.hostname || 'localhost';
   return `ws://${host}:${WS_PORT}?room=${encodeURIComponent(room)}`;
 };
@@ -121,21 +119,18 @@ export default function App() {
       setConnecting(false);
       setErrorMsg(null);
 
-      // Agad na humingi ng state
       setTimeout(() => {
         if (ws.readyState === WebSocket.OPEN) {
           ws.send(JSON.stringify({ type: 'getState' }));
         }
       }, 150);
 
-      // Retry para sure
       setTimeout(() => {
         if (ws.readyState === WebSocket.OPEN) {
           ws.send(JSON.stringify({ type: 'getState' }));
         }
       }, 800);
 
-      // Pangalawang retry
       setTimeout(() => {
         if (ws.readyState === WebSocket.OPEN) {
           ws.send(JSON.stringify({ type: 'getState' }));
@@ -219,6 +214,13 @@ export default function App() {
     return (
       <div className="remote-shell connect-shell">
         <div className="remote-card connect-card">
+          <div className="connect-logo-wrap">
+            <img
+              src="/images/HayaHay-logo.png"
+              alt="HayaHay OKE"
+              className="connect-logo"
+            />
+          </div>
           <div className="brand-pill">
             <Music2 size={18} /> HAYAHAY OKE REMOTE
           </div>
@@ -301,8 +303,15 @@ export default function App() {
   return (
     <div className="remote-shell">
       <header className="remote-header">
-        <div className={`status-pill ${hostOnline ? 'online' : 'offline'}`}>
-          <Wifi size={14} /> {hostOnline ? 'HOST ONLINE' : 'WAITING FOR HOST'}
+        <div className="header-left">
+          <img
+            src="/images/HayaHay-logo.png"
+            alt="HayaHay OKE"
+            className="header-logo"
+          />
+          <div className={`status-pill ${hostOnline ? 'online' : 'offline'}`}>
+            <Wifi size={14} /> {hostOnline ? 'HOST ONLINE' : 'WAITING FOR HOST'}
+          </div>
         </div>
         <button type="button" className="btn-ghost" onClick={disconnect}>
           <WifiOff size={14} /> DISCONNECT
@@ -408,7 +417,7 @@ export default function App() {
         </div>
       </section>
 
-      {/* ===== SONGS LIBRARY (COLLAPSIBLE) ===== */}
+      {/* ===== SONGS LIBRARY ===== */}
       <section className="remote-card list-card">
         <div
           role="button"
@@ -497,7 +506,7 @@ export default function App() {
         )}
       </section>
 
-      {/* ===== RESERVED QUEUE (COLLAPSIBLE) ===== */}
+      {/* ===== RESERVED QUEUE ===== */}
       <section className="remote-card list-card queue-card">
         <div
           role="button"
