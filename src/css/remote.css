@@ -40,6 +40,37 @@ html, body, #root {
   text-align: center;
 }
 
+/* ===== LOGO SA CONNECT SCREEN ===== */
+.connect-logo-wrap {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 14px;
+}
+
+.connect-logo {
+  width: 96px;
+  height: 96px;
+  object-fit: contain;
+  border-radius: 20px;
+  filter: drop-shadow(0 8px 20px rgba(139, 92, 246, 0.35));
+}
+
+/* ===== LOGO SA HEADER ===== */
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.header-logo {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+
 .brand-pill {
   display: inline-flex;
   align-items: center;
@@ -66,7 +97,7 @@ html, body, #root {
   line-height: 1.45;
 }
 
-/* ===== IP INPUT (para sa APK / manual host) ===== */
+/* ===== IP INPUT ===== */
 .ip-input {
   width: 100%;
   padding: 12px 14px;
@@ -121,6 +152,10 @@ html, body, #root {
   }
   .ip-input {
     font-size: 0.9rem;
+  }
+  .connect-logo {
+    width: 76px;
+    height: 76px;
   }
 }
 
@@ -598,7 +633,7 @@ html, body, #root {
   flex-shrink: 0;
 }
 
-/* ===== MINI BUTTONS (PLAY / RESERVE / QUEUED) ===== */
+/* ===== MINI BUTTONS ===== */
 .mini-btn,
 .btn-play-song,
 .btn-reserve-song,
