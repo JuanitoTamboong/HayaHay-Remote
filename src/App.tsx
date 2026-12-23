@@ -28,8 +28,13 @@ type RemoteState = {
 };
 
 const WS_PORT = 8787;
-const makeWsUrl = (room: string) => {
-  const host = window.location.hostname || 'localhost';
+const HOST_IP_KEY = 'hayahay_remote_host_ip';
+const ROOM_KEY = 'hayahay_remote_room_client';
+
+const makeWsUrl = (room: string, hostIp: string) => {
+  // Sa APK, ang window.location.hostname ay "localhost" — kaya kailangan ang manual IP.
+  // Sa browser (dev), puwedeng fallback sa window.location.hostname.
+  const host = (hostIp || '').trim() || window.location.hostname || 'localhost';
   return `ws://${host}:${WS_PORT}?room=${encodeURIComponent(room)}`;
 };
 
@@ -41,7 +46,12 @@ function formatTime(sec: number): string {
 }
 
 export default function App() {
-  const [roomInput, setRoomInput] = useState('');
+  const [hostIp, setHostIp] = useState(() => {
+    try { return localStorage.getItem(HOST_IP_KEY) || ''; } catch { return ''; }
+  });
+  const [roomInput, setRoomInput] = useState(() => {
+    try { return localStorage.getItem(ROOM_KEY) || ''; } catch { return ''; }
+  });
   const [connected, setConnected] = useState(false);
   const [connecting, setConnecting] = useState(false);
   const [hostOnline, setHostOnline] = useState(false);
@@ -57,6 +67,7 @@ export default function App() {
   const reconnectRef = useRef<number | null>(null);
   const closedRef = useRef(false);
   const draggingVolumeRef = useRef(false);
+  const currentRoomRef = useRef<string>('');
 
   function cleanup() {
     closedRef.current = true;
@@ -89,15 +100,15 @@ export default function App() {
     send({ type: 'command', command });
   }
 
-  function openSocket(room: string) {
+  function openSocket(room: string, ip: string) {
     if (closedRef.current) return;
     setErrorMsg(null);
 
     let ws: WebSocket;
     try {
-      ws = new WebSocket(makeWsUrl(room));
+      ws = new WebSocket(makeWsUrl(room, ip));
     } catch {
-      setErrorMsg('Hindi mabuksan ang WebSocket. Siguraduhing naka-run ang server.');
+      setErrorMsg('Hindi mabuksan ang WebSocket. Siguraduhing naka-run ang server at tama ang IP.');
       setConnecting(false);
       return;
     }
@@ -157,7 +168,7 @@ export default function App() {
         setConnecting(true);
         reconnectRef.current = window.setTimeout(() => {
           reconnectRef.current = null;
-          openSocket(room);
+          openSocket(currentRoomRef.current, ip);
         }, 2000);
       }
     };
@@ -167,14 +178,27 @@ export default function App() {
 
   function connect() {
     const room = roomInput.trim().toUpperCase();
+    const ip = hostIp.trim();
+
+    if (!ip) {
+      setErrorMsg('Ilagay ang IP ng Main Device (hal. 192.168.1.5).');
+      return;
+    }
     if (room.length < 4) {
       setErrorMsg('Ilagay ang Room Code (hal. ABC12).');
       return;
     }
+
+    try {
+      localStorage.setItem(HOST_IP_KEY, ip);
+      localStorage.setItem(ROOM_KEY, room);
+    } catch {}
+
     cleanup();
     closedRef.current = false;
+    currentRoomRef.current = room;
     setConnecting(true);
-    openSocket(room);
+    openSocket(room, ip);
   }
 
   useEffect(() => () => cleanup(), []);
@@ -201,9 +225,32 @@ export default function App() {
           <h1>Connect to Main Screen</h1>
           <p className="sub">
             Buksan ang <strong>Settings → Remote Control</strong> sa main HayaHay Oke app
-            para makuha ang 5-character Room Code.
+            para makuha ang <strong>IP</strong> at <strong>Room Code</strong>.
           </p>
 
+          {/* IP Input */}
+          <div style={{ textAlign: 'left', marginBottom: '6px' }}>
+            <label style={{ fontSize: '0.7rem', letterSpacing: '1.4px', color: '#a78bfa', fontWeight: 700 }}>
+              MAIN DEVICE IP
+            </label>
+          </div>
+          <input
+            className="ip-input"
+            value={hostIp}
+            onChange={(e) => setHostIp(e.target.value)}
+            placeholder="192.168.1.5"
+            autoCapitalize="none"
+            autoCorrect="off"
+            inputMode="decimal"
+            spellCheck={false}
+          />
+
+          {/* Room Code Input */}
+          <div style={{ textAlign: 'left', marginBottom: '6px' }}>
+            <label style={{ fontSize: '0.7rem', letterSpacing: '1.4px', color: '#a78bfa', fontWeight: 700 }}>
+              ROOM CODE
+            </label>
+          </div>
           <input
             className="room-input"
             value={roomInput}
@@ -212,13 +259,14 @@ export default function App() {
             maxLength={6}
             autoCapitalize="characters"
             autoCorrect="off"
+            spellCheck={false}
           />
 
           <button
             type="button"
             className="btn-primary full"
             onClick={connect}
-            disabled={connecting || roomInput.trim().length < 4}
+            disabled={connecting || roomInput.trim().length < 4 || !hostIp.trim()}
           >
             {connecting ? (
               <>

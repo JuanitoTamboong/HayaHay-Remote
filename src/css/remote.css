@@ -16,6 +16,8 @@ html, body, #root {
   max-width: 480px;
   margin: 0 auto;
   padding: 16px;
+  padding-top: calc(16px + env(safe-area-inset-top, 0px));
+  padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -64,6 +66,30 @@ html, body, #root {
   line-height: 1.45;
 }
 
+/* ===== IP INPUT (para sa APK / manual host) ===== */
+.ip-input {
+  width: 100%;
+  padding: 12px 14px;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-align: center;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 12px;
+  outline: none;
+  margin-bottom: 14px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.ip-input:focus {
+  border-color: #8b5cf6;
+  background: rgba(139, 92, 246, 0.08);
+}
+
 .room-input {
   width: 100%;
   padding: 16px;
@@ -78,10 +104,24 @@ html, body, #root {
   border-radius: 14px;
   outline: none;
   margin-bottom: 14px;
+  -webkit-user-select: text;
+  user-select: text;
 }
 
 .room-input:focus {
   border-color: #8b5cf6;
+  background: rgba(139, 92, 246, 0.08);
+}
+
+@media (max-width: 360px) {
+  .room-input {
+    font-size: 1.4rem;
+    letter-spacing: 5px;
+    padding: 13px;
+  }
+  .ip-input {
+    font-size: 0.9rem;
+  }
 }
 
 .btn-primary,
@@ -98,6 +138,7 @@ html, body, #root {
   padding: 12px 16px;
   font-size: 0.9rem;
   transition: all 0.15s;
+  flex-shrink: 0;
 }
 
 .btn-primary {
@@ -107,6 +148,10 @@ html, body, #root {
 
 .btn-primary:hover:not(:disabled) {
   filter: brightness(1.1);
+}
+
+.btn-primary:active:not(:disabled) {
+  transform: scale(0.98);
 }
 
 .btn-primary:disabled {
@@ -154,6 +199,7 @@ html, body, #root {
   justify-content: center;
   color: #fca5a5;
   font-size: 0.82rem;
+  line-height: 1.35;
 }
 
 .offline-note {
@@ -168,12 +214,14 @@ html, body, #root {
   border: 1px solid rgba(34, 197, 94, 0.3);
   padding: 10px 12px;
   border-radius: 12px;
+  line-height: 1.4;
 }
 
 .remote-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 8px;
 }
 
 .status-pill {
@@ -185,6 +233,7 @@ html, body, #root {
   letter-spacing: 1px;
   padding: 6px 12px;
   border-radius: 999px;
+  white-space: nowrap;
 }
 
 .status-pill.online {
@@ -218,6 +267,7 @@ html, body, #root {
   font-weight: 700;
   padding: 4px 10px;
   border-radius: 999px;
+  white-space: nowrap;
 }
 
 .play-badge.playing {
@@ -234,12 +284,14 @@ html, body, #root {
   margin: 4px 0 4px;
   font-size: 1.3rem;
   line-height: 1.2;
+  overflow-wrap: anywhere;
 }
 
 .now-playing-card .artist {
   margin: 0 0 14px;
   color: #9ca3af;
   font-size: 0.88rem;
+  overflow-wrap: anywhere;
 }
 
 .progress-wrap {
@@ -264,6 +316,7 @@ html, body, #root {
 .seek-slider {
   width: 100%;
   accent-color: #8b5cf6;
+  height: 28px;
 }
 
 .time-row {
@@ -295,10 +348,18 @@ html, body, #root {
   font-weight: 700;
   cursor: pointer;
   transition: all 0.15s;
+  min-height: 64px;
+  line-height: 1.1;
+  text-align: center;
+  font-family: inherit;
 }
 
 .ctrl-btn:hover {
   background: rgba(255, 255, 255, 0.12);
+}
+
+.ctrl-btn:active {
+  transform: scale(0.97);
 }
 
 .ctrl-btn.primary {
@@ -336,6 +397,7 @@ html, body, #root {
 .volume-row input[type='range'] {
   flex: 1;
   accent-color: #8b5cf6;
+  height: 28px;
 }
 
 .vol-val {
@@ -352,6 +414,7 @@ html, body, #root {
   align-items: center;
   font-size: 0.85rem;
   color: #d1d5db;
+  gap: 10px;
 }
 
 .pill-toggle {
@@ -361,6 +424,8 @@ html, body, #root {
   font-weight: 800;
   border: none;
   cursor: pointer;
+  font-family: inherit;
+  flex-shrink: 0;
 }
 
 .pill-toggle.on {
@@ -426,6 +491,7 @@ html, body, #root {
   background: rgba(255, 255, 255, 0.08);
   color: #9ca3af;
   border: 1px solid rgba(255, 255, 255, 0.1);
+  flex-shrink: 0;
 }
 
 .section-toggle.open {
@@ -465,6 +531,11 @@ html, body, #root {
   outline: none;
   color: #fff;
   font-size: 0.88rem;
+  min-width: 0;
+}
+
+.search-box input::placeholder {
+  color: #6b7280;
 }
 
 .clear-search {
@@ -484,6 +555,8 @@ html, body, #root {
   gap: 8px;
   max-height: 320px;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
 }
 
 .song-item {
@@ -551,6 +624,12 @@ html, body, #root {
 .btn-reserve-song:hover:not(:disabled),
 .btn-clear-queue:hover:not(:disabled) {
   background: rgba(255, 255, 255, 0.14);
+}
+
+.mini-btn:active:not(:disabled),
+.btn-play-song:active:not(:disabled),
+.btn-reserve-song:active:not(:disabled) {
+  transform: scale(0.96);
 }
 
 .mini-btn:disabled,
@@ -637,6 +716,7 @@ html, body, #root {
   font-weight: 800;
   color: #22c55e;
   min-width: 28px;
+  flex-shrink: 0;
 }
 
 .empty-msg {
@@ -665,6 +745,7 @@ html, body, #root {
   border-top-color: #fff;
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
+  flex-shrink: 0;
 }
 
 @keyframes spin {
@@ -686,4 +767,33 @@ html, body, #root {
 .song-list::-webkit-scrollbar-track,
 .queue-list::-webkit-scrollbar-track {
   background: transparent;
+}
+
+/* ===== SMALL PHONES ===== */
+@media (max-width: 360px) {
+  .remote-shell {
+    padding: 12px;
+    gap: 10px;
+  }
+  .remote-card {
+    padding: 14px;
+    border-radius: 14px;
+  }
+  .control-grid {
+    grid-template-columns: 1fr 1.2fr 0.7fr 1fr;
+    gap: 6px;
+  }
+  .ctrl-btn {
+    font-size: 0.6rem;
+    padding: 10px 4px;
+  }
+  .song-actions {
+    flex-direction: column;
+    gap: 4px;
+  }
+  .btn-play-song,
+  .btn-reserve-song {
+    width: 100%;
+    justify-content: center;
+  }
 }
