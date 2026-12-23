@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   Wifi, WifiOff, Play, Pause, Square, RefreshCw, SkipForward,
-  Trash2, Volume2, ListMusic, Search, Music2, CheckCircle2, AlertCircle,
-  Sparkles
+  Volume2, Search, Music2, CheckCircle2, AlertCircle,
+  Plus, X, ChevronDown, ChevronRight
 } from 'lucide-react';
 
 type RemoteCommand =
@@ -49,7 +49,9 @@ export default function App() {
   const [state, setState] = useState<RemoteState | null>(null);
   const [search, setSearch] = useState('');
   const [volume, setVolume] = useState(0.85);
-  const [activeTab, setActiveTab] = useState<'songs' | 'queue'>('songs');
+
+  const [songsOpen, setSongsOpen] = useState(false);
+  const [queueOpen, setQueueOpen] = useState(false);
 
   const wsRef = useRef<WebSocket | null>(null);
   const reconnectRef = useRef<number | null>(null);
@@ -107,11 +109,27 @@ export default function App() {
       setConnected(true);
       setConnecting(false);
       setErrorMsg(null);
+
+      // Agad na humingi ng state
       setTimeout(() => {
         if (ws.readyState === WebSocket.OPEN) {
           ws.send(JSON.stringify({ type: 'getState' }));
         }
       }, 150);
+
+      // Retry para sure
+      setTimeout(() => {
+        if (ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: 'getState' }));
+        }
+      }, 800);
+
+      // Pangalawang retry
+      setTimeout(() => {
+        if (ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: 'getState' }));
+        }
+      }, 2000);
     };
 
     ws.onmessage = (ev) => {
@@ -125,6 +143,9 @@ export default function App() {
           }
         } else if (msg.type === 'hello-ok') {
           setHostOnline(true);
+          if (ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({ type: 'getState' }));
+          }
         }
       } catch {}
     };
@@ -166,6 +187,8 @@ export default function App() {
   const filteredLibrary = (state?.library || []).filter((s) =>
     `${s.title} ${s.artist}`.toLowerCase().includes(search.toLowerCase())
   );
+
+  const queueList = state?.queue || [];
 
   /* ==================== CONNECT SCREEN ==================== */
   if (!connected) {
@@ -244,6 +267,7 @@ export default function App() {
         </div>
       )}
 
+      {/* ===== NOW PLAYING ===== */}
       <section className="remote-card now-playing-card">
         <div className="np-top">
           <span className="eyebrow">NOW PLAYING</span>
@@ -301,6 +325,7 @@ export default function App() {
         </div>
       </section>
 
+      {/* ===== QUICK CONTROLS ===== */}
       <section className="remote-card quick-card">
         <div className="volume-row">
           <Volume2 size={18} />
@@ -335,104 +360,157 @@ export default function App() {
         </div>
       </section>
 
-      <div className="tab-bar">
-        <button
-          type="button"
-          className={`tab-btn ${activeTab === 'songs' ? 'active' : ''}`}
-          onClick={() => setActiveTab('songs')}
+      {/* ===== SONGS LIBRARY (COLLAPSIBLE) ===== */}
+      <section className="remote-card list-card">
+        <div
+          role="button"
+          tabIndex={0}
+          className="section-head clickable"
+          onClick={() => setSongsOpen(v => !v)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              setSongsOpen(v => !v);
+            }
+          }}
+          aria-expanded={songsOpen}
         >
-          <Search size={15} /> SONGS ({state?.library?.length || 0})
-        </button>
-        <button
-          type="button"
-          className={`tab-btn ${activeTab === 'queue' ? 'active' : ''}`}
-          onClick={() => setActiveTab('queue')}
-        >
-          <ListMusic size={15} /> QUEUE ({state?.queue?.length || 0})
-        </button>
-      </div>
-
-      {activeTab === 'songs' && (
-        <section className="remote-card list-card">
-          <div className="search-box">
+          <div className="section-title">
+            {songsOpen ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
             <Search size={16} />
-            <input
-              placeholder="Maghanap ng kanta o artist..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
+            <span>SONGS LIBRARY</span>
+            <span className="count-badge">{state?.library?.length || 0}</span>
           </div>
+          <span className={`section-toggle ${songsOpen ? 'open' : ''}`}>
+            {songsOpen ? 'HIDE' : 'OPEN'}
+          </span>
+        </div>
 
-          <div className="song-list">
-            {filteredLibrary.length === 0 ? (
-              <p className="empty-msg">Walang kantang naka-sync mula sa main app.</p>
+        {songsOpen && (
+          <>
+            <div className="search-box">
+              <Search size={16} />
+              <input
+                placeholder="Maghanap ng kanta o artist..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+              {search && (
+                <button
+                  type="button"
+                  className="clear-search"
+                  onClick={() => setSearch('')}
+                >
+                  <X size={14} />
+                </button>
+              )}
+            </div>
+
+            <div className="song-list">
+              {filteredLibrary.length === 0 ? (
+                <p className="empty-msg">Walang kantang naka-sync mula sa main app.</p>
+              ) : (
+                filteredLibrary.map((song) => {
+                  const inQueue = queueList.some((q) => q.id === song.id);
+                  const isPlaying = state?.playingTitle === song.title;
+                  return (
+                    <div className="song-item" key={song.id}>
+                      <div className="song-meta">
+                        <strong>{song.title}</strong>
+                        <small>{song.artist}</small>
+                      </div>
+                      <div className="song-actions">
+                        {isPlaying ? (
+                          <span className="playing-tag">PLAYING</span>
+                        ) : (
+                          <button
+                            type="button"
+                            className="btn-play-song"
+                            onClick={() => sendCommand({ type: 'startSong', songId: song.id })}
+                          >
+                            <Play size={14} /> PLAY
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className="btn-reserve-song"
+                          disabled={inQueue || isPlaying}
+                          onClick={() => sendCommand({ type: 'reserve', songId: song.id })}
+                        >
+                          {inQueue ? 'QUEUED' : <><Plus size={14} /> RESERVE</>}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </>
+        )}
+      </section>
+
+      {/* ===== RESERVED QUEUE (COLLAPSIBLE) ===== */}
+      <section className="remote-card list-card queue-card">
+        <div
+          role="button"
+          tabIndex={0}
+          className="section-head clickable"
+          onClick={() => setQueueOpen(v => !v)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              setQueueOpen(v => !v);
+            }
+          }}
+          aria-expanded={queueOpen}
+        >
+          <div className="section-title">
+            {queueOpen ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+            <Music2 size={16} />
+            <span>RESERVED QUEUE</span>
+            <span className="count-badge">{queueList.length}</span>
+          </div>
+          <span className={`section-toggle ${queueOpen ? 'open' : ''}`}>
+            {queueOpen ? 'HIDE' : 'OPEN'}
+          </span>
+        </div>
+
+        {queueOpen && (
+          <>
+            {queueList.length === 0 ? (
+              <p className="empty-msg">Walang naka-reserve na kanta.</p>
             ) : (
-              filteredLibrary.map((song) => {
-                const inQueue = state?.queue.some((q) => q.id === song.id);
-                const isPlaying = state?.playingTitle === song.title;
-                return (
-                  <div className="song-item" key={song.id}>
-                    <div className="song-meta">
-                      <strong>{song.title}</strong>
-                      <small>{song.artist}</small>
-                    </div>
-                    <div className="song-actions">
-                      <button
-                        type="button"
-                        className="mini-btn"
-                        disabled={inQueue || isPlaying}
-                        onClick={() => sendCommand({ type: 'reserve', songId: song.id })}
-                      >
-                        {isPlaying ? 'PLAYING' : inQueue ? 'QUEUED' : '+ RESERVE'}
-                      </button>
-                      <button
-                        type="button"
-                        className="mini-btn play"
-                        onClick={() => sendCommand({ type: 'startSong', songId: song.id })}
-                      >
-                        <Play size={13} /> PLAY
-                      </button>
-                    </div>
-                  </div>
-                );
-              })
-            )}
-          </div>
-        </section>
-      )}
-
-      {activeTab === 'queue' && (
-        <section className="remote-card list-card">
-          {state?.queue.length ? (
-            <>
               <div className="queue-list">
-                {state.queue.map((q, i) => (
-                  <div className="song-item" key={q.id}>
-                    <span className="queue-num">#{i + 1}</span>
+                {queueList.map((q, idx) => (
+                  <div className="queue-item" key={q.id}>
+                    <span className="queue-num">{String(idx + 1).padStart(2, '0')}</span>
                     <div className="song-meta">
                       <strong>{q.title}</strong>
                       <small>{q.artist}</small>
                     </div>
+                    <button
+                      type="button"
+                      className="btn-play-song"
+                      onClick={() => sendCommand({ type: 'startSong', songId: q.id })}
+                    >
+                      <Play size={14} /> PLAY NOW
+                    </button>
                   </div>
                 ))}
               </div>
+            )}
+            {queueList.length > 0 && (
               <button
                 type="button"
-                className="btn-danger full"
+                className="btn-clear-queue"
                 onClick={() => sendCommand({ type: 'clearQueue' })}
               >
-                <Trash2 size={16} /> CLEAR ALL QUEUE
+                <X size={14} /> CLEAR QUEUE
               </button>
-            </>
-          ) : (
-            <p className="empty-msg">Walang naka-reserve na kanta.</p>
-          )}
-        </section>
-      )}
-
-      <footer className="remote-footer">
-        <Sparkles size={13} /> HAYAHAY OKE · OFFLINE LAN REMOTE
-      </footer>
+            )}
+          </>
+        )}
+      </section>
     </div>
   );
 }

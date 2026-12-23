@@ -36,11 +36,24 @@ wss.on('connection', (ws) => {
       if (role === 'host') {
         room.host = ws; // always replace with latest host
         console.log(`[room ${roomId}] HOST connected (total clients: ${room.clients.size})`);
+        sendJson(ws, { type: 'hello-ok', room: roomId, role });
+        // Kapag may host na nag-connect at may clients na, hilingin agad ang state
+        if (room.clients.size > 0) {
+          setTimeout(() => {
+            if (room.host && room.host.readyState === 1) {
+              sendJson(room.host, { type: 'getState' });
+            }
+          }, 200);
+        }
       } else {
         room.clients.add(ws);
         console.log(`[room ${roomId}] CLIENT connected (${room.clients.size})`);
+        sendJson(ws, { type: 'hello-ok', room: roomId, role });
+        // AGAD na hilingin sa host ang state para sa bagong client
+        if (room.host && room.host.readyState === 1) {
+          sendJson(room.host, { type: 'getState' });
+        }
       }
-      sendJson(ws, { type: 'hello-ok', room: roomId, role });
       return;
     }
 
